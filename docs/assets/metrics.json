@@ -1,0 +1,189 @@
+{
+  "final_equity": 102235.58461355901,
+  "total_return": 0.022355846135590163,
+  "cagr": 0.011205564314369587,
+  "sharpe": -0.6179051827992882,
+  "sortino": -1.0884389680640556,
+  "max_drawdown": -0.05321434235573985,
+  "num_trades": 22,
+  "win_rate": 0.4090909090909091,
+  "avg_trade_return": 0.01582047107908857,
+  "avg_winning_pnl": 1714.320779410129,
+  "avg_losing_pnl": -1010.5263759155273,
+  "profit_factor": 1.174474502551492,
+  "expectancy_per_trade": 104.1838239904231,
+  "risk_free_rate": 0.04,
+  "chosen_symbol": "COIN",
+  "chosen_params": {
+    "lookback_days": 10,
+    "atr_window": 14,
+    "stop_atr_mult": 2.0,
+    "take_atr_mult": 4.0,
+    "timeout_days": 20,
+    "volume_confirm_mult": 1.0,
+    "volume_window": 20,
+    "require_volume": false,
+    "risk_per_trade": 0.01,
+    "commission_bps": 1.0,
+    "slippage_bps": 2.0
+  },
+  "train_start": "2023-04-18",
+  "train_end": "2024-04-17",
+  "oos_start": "2024-04-18",
+  "oos_end": "2026-04-16",
+  "initial_capital": 100000.0,
+  "universe": [
+    "AAPL",
+    "MSFT",
+    "NVDA",
+    "GOOGL",
+    "AMZN",
+    "META",
+    "TSLA",
+    "SPY",
+    "QQQ",
+    "IWM",
+    "GLD",
+    "USO",
+    "TLT",
+    "AMD",
+    "NFLX",
+    "COIN"
+  ],
+  "lookback_grid": [
+    10,
+    20,
+    40,
+    55
+  ],
+  "screen_table": [
+    {
+      "symbol": "COIN",
+      "best_lookback": 10,
+      "train_sharpe": 1.6012699553856125,
+      "train_total_return": 0.13599633778378317,
+      "train_trades": 13,
+      "train_win_rate": 0.6923076923076923
+    },
+    {
+      "symbol": "SPY",
+      "best_lookback": 20,
+      "train_sharpe": 1.3712712076306908,
+      "train_total_return": 0.10959912559893792,
+      "train_trades": 10,
+      "train_win_rate": 0.7
+    },
+    {
+      "symbol": "NVDA",
+      "best_lookback": 10,
+      "train_sharpe": 1.152456165361891,
+      "train_total_return": 0.1270016416707953,
+      "train_trades": 15,
+      "train_win_rate": 0.5333333333333333
+    },
+    {
+      "symbol": "META",
+      "best_lookback": 10,
+      "train_sharpe": 1.1182861515963882,
+      "train_total_return": 0.11891887307363902,
+      "train_trades": 11,
+      "train_win_rate": 0.7272727272727273
+    },
+    {
+      "symbol": "AMZN",
+      "best_lookback": 20,
+      "train_sharpe": 1.1149536479305782,
+      "train_total_return": 0.09653115366112508,
+      "train_trades": 9,
+      "train_win_rate": 0.8888888888888888
+    },
+    {
+      "symbol": "GLD",
+      "best_lookback": 10,
+      "train_sharpe": 0.9048939425443024,
+      "train_total_return": 0.0867185149349976,
+      "train_trades": 12,
+      "train_win_rate": 0.6666666666666666
+    },
+    {
+      "symbol": "QQQ",
+      "best_lookback": 20,
+      "train_sharpe": 0.478948118983199,
+      "train_total_return": 0.06260800571615599,
+      "train_trades": 12,
+      "train_win_rate": 0.5833333333333334
+    },
+    {
+      "symbol": "MSFT",
+      "best_lookback": 10,
+      "train_sharpe": 0.2668396042339999,
+      "train_total_return": 0.05384419268716467,
+      "train_trades": 11,
+      "train_win_rate": 0.6363636363636364
+    },
+    {
+      "symbol": "GOOGL",
+      "best_lookback": 10,
+      "train_sharpe": 0.21069451455647184,
+      "train_total_return": 0.0507687478613128,
+      "train_trades": 10,
+      "train_win_rate": 0.6
+    },
+    {
+      "symbol": "USO",
+      "best_lookback": 20,
+      "train_sharpe": 0.18911492284522433,
+      "train_total_return": 0.04668720200806442,
+      "train_trades": 7,
+      "train_win_rate": 0.7142857142857143
+    },
+    {
+      "symbol": "NFLX",
+      "best_lookback": 10,
+      "train_sharpe": 0.18721628829468748,
+      "train_total_return": 0.04945166704199955,
+      "train_trades": 13,
+      "train_win_rate": 0.5384615384615384
+    },
+    {
+      "symbol": "AMD",
+      "best_lookback": 20,
+      "train_sharpe": -0.037024664840182256,
+      "train_total_return": 0.03813555968077087,
+      "train_trades": 9,
+      "train_win_rate": 0.4444444444444444
+    },
+    {
+      "symbol": "IWM",
+      "best_lookback": 40,
+      "train_sharpe": -0.33951931256469836,
+      "train_total_return": 0.030397602294647053,
+      "train_trades": 4,
+      "train_win_rate": 1.0
+    },
+    {
+      "symbol": "TSLA",
+      "best_lookback": 10,
+      "train_sharpe": -0.9285636805979179,
+      "train_total_return": -0.0012521738033600682,
+      "train_trades": 11,
+      "train_win_rate": 0.36363636363636365
+    },
+    {
+      "symbol": "TLT",
+      "best_lookback": 10,
+      "train_sharpe": -1.2471865145811034,
+      "train_total_return": -0.014755962980048776,
+      "train_trades": 9,
+      "train_win_rate": 0.3333333333333333
+    },
+    {
+      "symbol": "AAPL",
+      "best_lookback": 10,
+      "train_sharpe": -1.5008540000509594,
+      "train_total_return": -0.025550996592712316,
+      "train_trades": 11,
+      "train_win_rate": 0.36363636363636365
+    }
+  ]
+}

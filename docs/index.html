@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donchian Breakout Strategy | FinTech 533</title>
+  <meta name="description" content="A transparent long-only Donchian breakout strategy with a walk-forward backtest, trade blotter, and interactive performance charts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #121a2e;
+      --panel-2: #18223c;
+      --border: #24304e;
+      --text: #e6ecf5;
+      --muted: #9aa8c4;
+      --accent: #4f8cff;
+      --accent-soft: rgba(79, 140, 255, 0.15);
+      --green: #30d158;
+      --red: #ff5c5c;
+      --yellow: #ffcc66;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      background: linear-gradient(180deg, #070b17 0%, #0b1220 100%);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      line-height: 1.6;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 48px 24px; }
+    header { margin-bottom: 48px; }
+    header .eyebrow { color: var(--accent); text-transform: uppercase; letter-spacing: 0.14em; font-weight: 600; font-size: 12px; }
+    header h1 { font-size: clamp(28px, 4.2vw, 44px); margin: 10px 0 12px; line-height: 1.15; }
+    header p.lede { color: var(--muted); font-size: 18px; max-width: 780px; }
+    header .meta { color: var(--muted); font-size: 13px; margin-top: 14px; }
+
+    section { margin-bottom: 44px; }
+    section h2 { font-size: 22px; margin: 0 0 14px; letter-spacing: -0.01em; }
+    section h3 { font-size: 17px; margin: 22px 0 8px; color: var(--text); }
+    section p { color: #cbd5ea; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+    }
+    .card + .card { margin-top: 14px; }
+
+    .grid { display: grid; gap: 16px; }
+    .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (max-width: 900px) {
+      .grid.cols-3, .grid.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr; }
+      .container { padding: 32px 16px; }
+    }
+
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 18px;
+    }
+    .kpi .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; }
+    .kpi .value { font-size: 24px; font-weight: 700; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .kpi .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+    .chart-frame {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .chart-frame iframe { width: 100%; height: 460px; border: 0; display: block; }
+    .chart-frame.tall iframe { height: 640px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
+    tbody tr:hover { background: var(--accent-soft); }
+    .table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+
+    code, .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .tag {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px;
+      background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(79,140,255,0.35);
+      margin-right: 6px; margin-bottom: 6px;
+    }
+    a { color: var(--accent); }
+    .btn {
+      display: inline-block; padding: 10px 16px; border-radius: 10px;
+      background: var(--accent); color: white; text-decoration: none; font-weight: 600; font-size: 14px;
+    }
+    .btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    .download-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+
+    footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="eyebrow">FinTech 533 &middot; Breakout Strategy Homework</div>
+      <h1>Donchian Channel Breakout on COIN</h1>
+      <p class="lede">A simple, transparent long-only breakout system. The strategy buys when price closes above its recent range, risks a fixed fraction of equity per trade, and exits on an ATR-based stop, an ATR-based profit target, or a fixed holding-period timeout.</p>
+      <div class="meta">Out-of-sample window: 2024-04-18 to 2026-04-16 &middot; Initial capital: $100,000 &middot; Last rebuilt: 2026-04-17 16:03</div>
+      <div class="download-row">
+        <a class="btn" href="assets/blotter.csv" download>Download blotter (CSV)</a>
+        <a class="btn secondary" href="assets/ledger.csv" download>Download ledger (CSV)</a>
+        <a class="btn secondary" href="assets/metrics.json" download>metrics.json</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>Strategy Logic</h2>
+      <div class="card">
+        <p>
+          The intuition behind this strategy is that once a security closes above the highest close of the last 10 trading days, there is a short window in which momentum tends to persist. Rather than predicting direction, the system simply reacts: on a new N-day high, it buys one unit of risk, places a volatility-scaled stop below the entry price, a symmetric volatility-scaled profit target above, and forces the position closed after 20 trading days if neither level is hit. Position size is determined so that the distance between the entry and the stop is worth exactly 1.00% of current equity, which keeps every trade comparable in terms of dollar risk and prevents any single losing trade from dominating the equity curve.
+        </p>
+        <p>
+          This is the same "channel breakout" idea made famous by the Turtle Traders and later by academic studies of trend-following CTAs. Keeping the rule set short makes it easier to audit, harder to overfit, and much easier to explain.
+        </p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Asset Selection</h2>
+      <div class="card">
+        <p>
+          I screened a basket of liquid US equities and ETFs across growth, broad-market, commodity, and high-volatility single names: <span class="mono">AAPL, MSFT, NVDA, GOOGL, AMZN, META, TSLA, SPY, QQQ, IWM, GLD, USO, TLT, AMD, NFLX, COIN</span>. For every candidate I pulled three years of daily adjusted OHLCV data, used the first year as a training window, and grid-searched the Donchian lookback over {10, 20, 40, 55} days. I ranked candidates by training-period Sharpe ratio while requiring at least three completed trades in the training block so the ranking was not dominated by names that fluked a single lucky trade.
+        </p>
+        <p>
+          <strong>COIN</strong> was selected because it produced the best training Sharpe among names that cleared the minimum trade count. The remaining two years of data were held back entirely and are the only data shown in the out-of-sample results below.
+        </p>
+        <div class="table-scroll"><table class="dataframe screen-table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>symbol</th>
+      <th>best_lookback</th>
+      <th>train_sharpe</th>
+      <th>train_total_return</th>
+      <th>train_trades</th>
+      <th>train_win_rate</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>COIN</td>
+      <td>10</td>
+      <td>1.60</td>
+      <td>13.60%</td>
+      <td>13</td>
+      <td>69.2%</td>
+    </tr>
+    <tr>
+      <td>SPY</td>
+      <td>20</td>
+      <td>1.37</td>
+      <td>10.96%</td>
+      <td>10</td>
+      <td>70.0%</td>
+    </tr>
+    <tr>
+      <td>NVDA</td>
+      <td>10</td>
+      <td>1.15</td>
+      <td>12.70%</td>
+      <td>15</td>
+      <td>53.3%</td>
+    </tr>
+    <tr>
+      <td>META</td>
+      <td>10</td>
+      <td>1.12</td>
+      <td>11.89%</td>
+      <td>11</td>
+      <td>72.7%</td>
+    </tr>
+    <tr>
+      <td>AMZN</td>
+      <td>20</td>
+      <td>1.11</td>
+      <td>9.65%</td>
+      <td>9</td>
+      <td>88.9%</td>
+    </tr>
+    <tr>
+      <td>GLD</td>
+      <td>10</td>
+      <td>0.90</td>
+      <td>8.67%</td>
+      <td>12</td>
+      <td>66.7%</td>
+    </tr>
+    <tr>
+      <td>QQQ</td>
+      <td>20</td>
+      <td>0.48</td>
+      <td>6.26%</td>
+      <td>12</td>
+      <td>58.3%</td>
+    </tr>
+    <tr>
+      <td>MSFT</td>
+      <td>10</td>
+      <td>0.27</td>
+      <td>5.38%</td>
+      <td>11</td>
+      <td>63.6%</td>
+    </tr>
+    <tr>
+      <td>GOOGL</td>
+      <td>10</td>
+      <td>0.21</td>
+      <td>5.08%</td>
+      <td>10</td>
+      <td>60.0%</td>
+    </tr>
+    <tr>
+      <td>USO</td>
+      <td>20</td>
+      <td>0.19</td>
+      <td>4.67%</td>
+      <td>7</td>
+      <td>71.4%</td>
+    </tr>
+    <tr>
+      <td>NFLX</td>
+      <td>10</td>
+      <td>0.19</td>
+      <td>4.95%</td>
+      <td>13</td>
+      <td>53.8%</td>
+    </tr>
+    <tr>
+      <td>AMD</td>
+      <td>20</td>
+      <td>-0.04</td>
+      <td>3.81%</td>
+      <td>9</td>
+      <td>44.4%</td>
+    </tr>
+    <tr>
+      <td>IWM</td>
+      <td>40</td>
+      <td>-0.34</td>
+      <td>3.04%</td>
+      <td>4</td>
+      <td>100.0%</td>
+    </tr>
+    <tr>
+      <td>TSLA</td>
+      <td>10</td>
+      <td>-0.93</td>
+      <td>-0.13%</td>
+      <td>11</td>
+      <td>36.4%</td>
+    </tr>
+    <tr>
+      <td>TLT</td>
+      <td>10</td>
+      <td>-1.25</td>
+      <td>-1.48%</td>
+      <td>9</td>
+      <td>33.3%</td>
+    </tr>
+    <tr>
+      <td>AAPL</td>
+      <td>10</td>
+      <td>-1.50</td>
+      <td>-2.56%</td>
+      <td>11</td>
+      <td>36.4%</td>
+    </tr>
+  </tbody>
+</table></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Breakout Definition</h2>
+      <div class="card">
+        <p>
+          A breakout day is a day whose close strictly exceeds the highest close of the previous 10 bars (the "Donchian upper channel"). The rolling high is computed on a window that explicitly excludes the current bar to prevent look-ahead. Volatility is measured with a 14-bar Wilder ATR and is used both for risk budgeting and for placing exits.
+        </p>
+        <h3>Parameters used in the out-of-sample run</h3>
+        <div class="grid cols-3">
+          <div class="kpi"><div class="label">Lookback (N)</div><div class="value">10 days</div></div>
+          <div class="kpi"><div class="label">ATR window</div><div class="value">14 days</div></div>
+          <div class="kpi"><div class="label">Stop distance</div><div class="value">2.0 &times; ATR</div></div>
+          <div class="kpi"><div class="label">Profit target</div><div class="value">4.0 &times; ATR</div></div>
+          <div class="kpi"><div class="label">Timeout exit</div><div class="value">20 bars</div></div>
+          <div class="kpi"><div class="label">Risk per trade</div><div class="value">1.00% of equity</div></div>
+          <div class="kpi"><div class="label">Commission</div><div class="value">1.0 bps / side</div></div>
+          <div class="kpi"><div class="label">Slippage</div><div class="value">2.0 bps / side</div></div>
+          <div class="kpi"><div class="label">Training window</div><div class="value" style="font-size:18px">2023-04-18 to 2024-04-17</div></div>
+        </div>
+        <h3>Exit rules (checked in this order on each bar)</h3>
+        <ol>
+          <li><strong>Stop-loss</strong>: close &le; entry &minus; 2.0 &times; ATR at entry &rarr; outcome tagged <span class="mono">stop_loss</span>.</li>
+          <li><strong>Profit target</strong>: close &ge; entry + 4.0 &times; ATR at entry &rarr; outcome tagged <span class="mono">profit_target</span>.</li>
+          <li><strong>Timeout</strong>: trade has been open 20 bars &rarr; outcome tagged <span class="mono">timeout</span> and exited at close.</li>
+          <li><strong>End of sample</strong>: any trade still open on the final bar is flattened &rarr; outcome tagged <span class="mono">end_of_backtest</span>.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section>
+      <h2>Performance Metrics</h2>
+      <div class="grid cols-4">
+        <div class="kpi"><div class="label">Total return</div><div class="value">2.24%</div><div class="sub">On $$100,000 starting capital</div></div>
+        <div class="kpi"><div class="label">CAGR</div><div class="value">1.12%</div></div>
+        <div class="kpi"><div class="label">Sharpe ratio</div><div class="value">-0.62</div><div class="sub">Annualized, rf = 4.00%</div></div>
+        <div class="kpi"><div class="label">Sortino ratio</div><div class="value">-1.09</div></div>
+        <div class="kpi"><div class="label">Max drawdown</div><div class="value">-5.32%</div></div>
+        <div class="kpi"><div class="label">Number of trades</div><div class="value">22</div></div>
+        <div class="kpi"><div class="label">Win rate</div><div class="value">40.91%</div></div>
+        <div class="kpi"><div class="label">Avg trade return</div><div class="value">1.58%</div></div>
+        <div class="kpi"><div class="label">Profit factor</div><div class="value">1.17</div></div>
+        <div class="kpi"><div class="label">Expectancy / trade</div><div class="value">$104.18</div></div>
+        <div class="kpi"><div class="label">Ending equity</div><div class="value">$102,235.58</div></div>
+        <div class="kpi"><div class="label">Risk-free rate</div><div class="value">4.00%</div><div class="sub">3-month Treasury proxy</div></div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>What each metric is telling us</h3>
+        <p><strong>Total return / CAGR</strong> show how much a dollar grew over the OOS window. <strong>Sharpe</strong> annualizes the ratio of excess return to total volatility; <strong>Sortino</strong> does the same but only counts downside volatility, so it rewards strategies that are choppy on the way up but smooth on the way down. <strong>Max drawdown</strong> is the worst peak-to-trough equity decline and is usually the metric that determines how painful a live run would actually feel. <strong>Profit factor</strong> is gross winnings divided by gross losses, and <strong>expectancy</strong> is the average dollar PnL you would expect from a single trade drawn at random from the blotter.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Equity Curve</h2>
+      <div class="chart-frame"><iframe src="assets/equity_curve.html" loading="lazy"></iframe></div>
+    </section>
+
+    <section>
+      <h2>Drawdown</h2>
+      <div class="chart-frame"><iframe src="assets/drawdown.html" loading="lazy"></iframe></div>
+    </section>
+
+    <section>
+      <h2>Price, Breakouts, and Trades</h2>
+      <div class="chart-frame tall"><iframe src="assets/price_breakouts.html" loading="lazy"></iframe></div>
+    </section>
+
+    <section>
+      <h2>Trade Outcomes</h2>
+      <div class="grid cols-2">
+        <div class="chart-frame"><iframe src="assets/trade_outcomes.html" loading="lazy"></iframe></div>
+        <div class="chart-frame"><iframe src="assets/trade_pnl_distribution.html" loading="lazy"></iframe></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Trade Blotter</h2>
+      <div class="card">
+        <p>Complete round-trip trades generated during the out-of-sample window. The full file is downloadable as CSV from the top of the page.</p>
+        <div class="table-scroll"><table class="dataframe trade-table">
+  <thead>
+    <tr style="text-align: right;">
+      <th>entry_date</th>
+      <th>exit_date</th>
+      <th>entry_price</th>
+      <th>exit_price</th>
+      <th>quantity</th>
+      <th>bars_held</th>
+      <th>return_pct</th>
+      <th>net_pnl</th>
+      <th>outcome</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>2024-05-21</td>
+      <td>2024-06-20</td>
+      <td>$225.78</td>
+      <td>$235.03</td>
+      <td>32</td>
+      <td>20</td>
+      <td>4.10%</td>
+      <td>$293.74</td>
+      <td>timeout</td>
+    </tr>
+    <tr>
+      <td>2024-07-15</td>
+      <td>2024-08-01</td>
+      <td>$242.85</td>
+      <td>$212.64</td>
+      <td>38</td>
+      <td>13</td>
+      <td>-12.44%</td>
+      <td>$-1,150.40</td>
+      <td>stop_loss</td>
+    </tr>
+    <tr>
+      <td>2024-08-16</td>
+      <td>2024-09-03</td>
+      <td>$205.31</td>
+      <td>$169.13</td>
+      <td>33</td>
+      <td>11</td>
+      <td>-17.62%</td>
+      <td>$-1,195.61</td>
+      <td>stop_loss</td>
+    </tr>
+    <tr>
+      <td>2024-09-19</td>
+      <td>2024-10-17</td>
+      <td>$168.24</td>
+      <td>$204.20</td>
+      <td>44</td>
+      <td>20</td>
+      <td>21.37%</td>
+      <td>$1,579.54</td>
+      <td>timeout</td>
+    </tr>
+    <tr>
+      <td>2024-10-18</td>
+      <td>2024-10-31</td>
+      <td>$220.21</td>
+      <td>$179.25</td>
+      <td>42</td>
+      <td>9</td>
+      <td>-18.60%</td>
+      <td>$-1,722.58</td>
+      <td>stop_loss</td>
+    </tr>
+    <tr>
+      <td>2024-11-06</td>
+      <td>2024-11-11</td>
+      <td>$254.31</td>
+      <td>$324.24</td>
+      <td>30</td>
+      <td>3</td>
+      <td>27.50%</td>
+      <td>$2,094.98</td>
+      <td>profit_target</td>
+    </tr>
+    <tr>
+      <td>2024-11-11</td>
+      <td>2024-11-14</td>
+      <td>$324.24</td>
+      <td>$278.84</td>
+      <td>25</td>
+      <td>3</td>
+      <td>-14.00%</td>
+      <td>$-1,137.09</td>
+      <td>stop_loss</td>
+    </tr>
+    <tr>
+      <td>2024-11-18</td>
+      <td>2024-12-17</td>
+      <td>$325.41</td>
+      <td>$311.64</td>
+      <td>20</td>
+      <td>20</td>
+      <td>-4.23%</td>
+      <td>$-277.27</td>
+      <td>timeout</td>
+    </tr>
+    <tr>
+      <td>2025-01-06</td>
+      <td>2025-02-05</td>
+      <td>$287.76</td>
+      <td>$275.14</td>
+      <td>25</td>
+      <td>20</td>
+      <td>-4.39%</td>
+      <td>$-317.56</td>
+      <td>timeout</td>
+    </tr>
+    <tr>
+      <td>2025-03-24</td>
+      <td>2025-03-31</td>
+      <td>$203.04</td>
+      <td>$172.23</td>
+      <td>32</td>
+      <td>5</td>
+      <td>-15.17%</td>
+      <td>$-987.57</td>
+      <td>stop_loss</td>
+    </tr>
+    <tr>
+      <td>2025-04-22</td>
+      <td>2025-05-13</td>
+      <td>$190.00</td>
+      <td>$256.90</td>
+      <td>34</td>
+      <td>15</td>
+      <td>35.21%</td>
+      <td>$2,271.98</td>
+      <td>profit_target</td>
+    </tr>
+    <tr>
+      <td>2025-05-13</td>
+      <td>2025-06-11</td>
+      <td>$256.90</td>
+      <td>$250.68</td>
+      <td>34</td>
+      <td>20</td>
+      <td>-2.42%</td>
+      <td>$-214.04</td>
+      <td>timeout</td>
+    </tr>
+    <tr>
+      <td>2025-06-16</td>
+      <td>2025-06-24</td>
+      <td>$261.57</td>
+      <td>$344.82</td>
+      <td>38</td>
+      <td>5</td>
+      <td>31.83%</td>
+      <td>$3,159.57</td>
+      <td>profit_target</td>
+    </tr>
+    <tr>
+      <td>2025-06-24</td>
+      <td>2025-07-18</td>
+      <td>$344.82</td>
+      <td>$419.78</td>
+      <td>29</td>
+      <td>17</td>
+      <td>21.74%</td>
+      <td>$2,170.19</td>
+      <td>profit_target</td>
+    </tr>
+    <tr>
+      <td>2025-07-18</td>
+      <td>2025-07-29</td>
+      <td>$419.78</td>
+      <td>$371.44</td>
+      <td>25</td>
+      <td>7</td>
+      <td>-11.52%</td>
+      <td>$-1,211.29</td>
+      <td>stop_loss</td>
+    </tr>
+    <tr>
+      <td>2025-09-09</td>
+      <td>2025-10-03</td>
+      <td>$318.78</td>
+      <td>$380.02</td>
+      <td>35</td>
+      <td>18</td>
+      <td>19.21%</td>
+      <td>$2,139.41</td>
+      <td>profit_target</td>
+    </tr>
+    <tr>
+      <td>2025-10-03</td>
+      <td>2025-10-14</td>
+      <td>$380.02</td>
+      <td>$341.55</td>
+      <td>34</td>
+      <td>7</td>
+      <td>-10.12%</td>
+      <td>$-1,311.46</td>
+      <td>stop_loss</td>
+    </tr>
+    <tr>
+      <td>2025-10-27</td>
+      <td>2025-11-04</td>
+      <td>$361.43</td>
+      <td>$307.32</td>
+      <td>27</td>
+      <td>6</td>
+      <td>-14.97%</td>
+      <td>$-1,463.46</td>
+      <td>stop_loss</td>
+    </tr>
+    <tr>
+      <td>2025-12-03</td>
+      <td>2025-12-18</td>
+      <td>$276.92</td>
+      <td>$239.20</td>
+      <td>28</td>
+      <td>11</td>
+      <td>-13.62%</td>
+      <td>$-1,058.17</td>
+      <td>stop_loss</td>
+    </tr>
+    <tr>
+      <td>2026-01-05</td>
+      <td>2026-01-20</td>
+      <td>$254.92</td>
+      <td>$227.73</td>
+      <td>40</td>
+      <td>10</td>
+      <td>-10.67%</td>
+      <td>$-1,090.33</td>
+      <td>stop_loss</td>
+    </tr>
+    <tr>
+      <td>2026-02-20</td>
+      <td>2026-03-20</td>
+      <td>$171.35</td>
+      <td>$197.50</td>
+      <td>40</td>
+      <td>20</td>
+      <td>15.26%</td>
+      <td>$1,043.63</td>
+      <td>timeout</td>
+    </tr>
+    <tr>
+      <td>2026-04-14</td>
+      <td>2026-04-16</td>
+      <td>$184.41</td>
+      <td>$199.83</td>
+      <td>44</td>
+      <td>2</td>
+      <td>8.36%</td>
+      <td>$675.84</td>
+      <td>end_of_backtest</td>
+    </tr>
+  </tbody>
+</table></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Assumptions and Caveats</h2>
+      <div class="card">
+        <ul>
+          <li>All trades are filled at the daily close of the signal bar. No intraday slippage modeling beyond a flat 2.0 bps per side.</li>
+          <li>Commissions are charged at 1.0 bps per side on notional.</li>
+          <li>Position sizes are rounded down to whole shares, so very small accounts can hold zero shares on some signals.</li>
+          <li>Prices are adjusted for splits and dividends via the yfinance <span class="mono">auto_adjust</span> pipeline.</li>
+          <li>No leverage, no shorting, no overnight financing costs.</li>
+          <li>The walk-forward uses the first calendar year as the training window and evaluates everything after it out of sample. The full data range is listed at the top of the page.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      Built for FinTech 533. Source code, notebook, and raw CSVs live in the repository that hosts this page.
+    </footer>
+  </div>
+</body>
+</html>
